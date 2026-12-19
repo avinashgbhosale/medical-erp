@@ -33,12 +33,23 @@
                 <a href="{% url 'report' 'schedule-h' %}">Schedule H register</a>
             </div>
         </div>{% endif %}
-        {% if can.settings %}<a href="{% url 'settings' %}">Settings</a>{% endif %}
-        {% if can.backup %}<a href="{% url 'backup' %}">Backup</a>{% endif %}
-        {% if can.users %}<a href="{% url 'users' %}">Users</a>{% endif %}
-        {% if can.audit %}<a href="{% url 'audit' %}">Audit log</a>{% endif %}
+        {% if can.settings or can.backup or can.users or can.audit %}<div class="nav-menu">
+            <button type="button">Admin ▾</button>
+            <div class="nav-dropdown">
+                {% if can.settings %}<a href="{% url 'settings' %}">Store settings</a>{% endif %}
+                {% if can.users %}<a href="{% url 'users' %}">Users</a>{% endif %}
+                {% if can.audit %}<a href="{% url 'audit' %}">Audit log</a>{% endif %}
+                {% if can.backup %}<a href="{% url 'backup' %}">Backup</a>{% endif %}
+            </div>
+        </div>{% endif %}
     </nav>
-    <div class="user-box"><span>{{ user.username }}{% if user_role %}<small>{{ user_role }}</small>{% endif %}</span><a href="{% url 'password-change' %}">Change password</a><a href="{% url 'logout' %}">Sign out</a></div>
+    <div class="user-box nav-menu">
+        <button type="button"><span>{{ user.username }}{% if user_role %}<small>{{ user_role }}</small>{% endif %}</span> ▾</button>
+        <div class="nav-dropdown">
+            <a href="{% url 'password-change' %}">Change password</a>
+            <a href="{% url 'logout' %}">Sign out</a>
+        </div>
+    </div>
 </header>
 {% endif %}
 <main class="{% if user.is_authenticated %}page-shell{% else %}auth-shell{% endif %}">
