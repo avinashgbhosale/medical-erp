@@ -1,0 +1,10 @@
+{% extends "pharmacy/base.html" %}
+{% block title %}Access denied{% endblock %}
+{% block content %}
+<section class="panel empty-state">
+    <p class="eyebrow">ACCESS CONTROL</p>
+    <h1>Access denied</h1>
+    <p>Your account does not have permission to open this page.</p>
+    <a class="button button-secondary" href="{% url 'dashboard' %}">Return to dashboard</a>
+</section>
+{% endblock %}

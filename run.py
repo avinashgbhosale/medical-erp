@@ -53,7 +53,14 @@ def main():
     call_command("migrate", interactive=False, verbosity=1)
     User = get_user_model()
     if not User.objects.exists():
-        User.objects.create_superuser("admin", "admin@localhost", "admin123")
+        administrator = User.objects.create_superuser(
+            "admin", "admin@localhost", "admin123"
+        )
+        from pharmacy.models import get_profile
+
+        profile = get_profile(administrator)
+        profile.must_change_password = True
+        profile.save(update_fields=["must_change_password"])
         print("Created local administrator: admin / admin123")
         print("Change this password immediately after the first login.")
 

@@ -1,0 +1,17 @@
+{% extends "pharmacy/base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">ACCESS CONTROL</p><h1>Audit log</h1></div><a class="button button-secondary" href="?format=csv&amp;from={{ request.GET.from }}&amp;to={{ request.GET.to }}&amp;user={{ request.GET.user }}&amp;action={{ request.GET.action }}">Export CSV</a></div>
+<form class="filter-bar" method="get">
+    <label>From <input class="form-control" type="date" name="from" value="{{ start|date:'Y-m-d' }}"></label>
+    <label>To <input class="form-control" type="date" name="to" value="{{ end|date:'Y-m-d' }}"></label>
+    <label>User <select class="form-control" name="user"><option value="">All users</option>{% for person in users %}<option value="{{ person.pk }}" {% if selected_user == person.pk|stringformat:"s" %}selected{% endif %}>{{ person.username }}</option>{% endfor %}</select></label>
+    <label>Action <select class="form-control" name="action"><option value="">All actions</option>{% for item in actions %}<option value="{{ item }}" {% if selected_action == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+    <button class="button button-secondary">Filter</button>
+</form>
+<section class="panel"><div class="table-scroll"><table><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Summary</th><th>Object</th><th>IP</th><th>Details</th></tr></thead><tbody>
+{% for entry in page_obj %}<tr><td>{{ entry.timestamp|date:"d M Y H:i:s" }}</td><td>{{ entry.user.username|default:entry.username }}</td><td>{{ entry.action }}</td><td>{{ entry.summary }}</td><td>{{ entry.object_type }}{% if entry.object_id %} #{{ entry.object_id }}{% endif %}</td><td>{{ entry.ip_address|default:"—" }}</td><td><details><summary>View</summary><pre>{{ entry.details }}</pre></details></td></tr>
+{% empty %}<tr><td colspan="7" class="empty-state">No audit events match these filters.</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% if page_obj.paginator.num_pages > 1 %}<div class="pagination">{% if page_obj.has_previous %}<a class="button button-secondary" href="?page={{ page_obj.previous_page_number }}&amp;from={{ request.GET.from }}&amp;to={{ request.GET.to }}&amp;user={{ request.GET.user }}&amp;action={{ request.GET.action }}">Previous</a>{% endif %}<span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_next %}<a class="button button-secondary" href="?page={{ page_obj.next_page_number }}&amp;from={{ request.GET.from }}&amp;to={{ request.GET.to }}&amp;user={{ request.GET.user }}&amp;action={{ request.GET.action }}">Next</a>{% endif %}</div>{% endif %}
+{% endblock %}

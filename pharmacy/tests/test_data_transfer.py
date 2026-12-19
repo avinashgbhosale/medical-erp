@@ -8,6 +8,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
@@ -213,6 +214,7 @@ class BackupViewTests(TempDataDirMixin, TransactionTestCase):
 
     def test_backup_restore_requires_staff_and_valid_token(self):
         user = get_user_model().objects.create_user("regular-user", password="pass1234")
+        user.groups.add(Group.objects.get(name="Cashier"))
         self.client.force_login(user)
         self.assertEqual(self.client.get(reverse("backup")).status_code, 403)
         self.assertEqual(self.client.get(reverse("backup-export-json")).status_code, 403)
@@ -236,6 +238,7 @@ class MasterImportViewTests(TempDataDirMixin, TestCase):
     def setUp(self):
         super().setUp()
         self.user = get_user_model().objects.create_user("master-user", password="pass1234")
+        self.user.groups.add(Group.objects.get(name="Stock clerk"))
         self.client.force_login(self.user)
 
     def medicine_csv(self, rows, fields=None):

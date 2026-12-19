@@ -1,0 +1,9 @@
+{% extends "pharmacy/base.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">ACCESS CONTROL</p><h1>Users</h1></div><a class="button button-primary" href="{% url 'user-new' %}">+ New user</a></div>
+<section class="panel"><div class="table-scroll"><table><thead><tr><th>Username</th><th>Full name</th><th>Role</th><th>Active</th><th>Last login</th><th></th></tr></thead><tbody>
+{% for person in users %}<tr><td>{{ person.username }}</td><td>{{ person.get_full_name|default:"—" }}</td><td>{{ person.display_role|default:"—" }}</td><td>{% if person.is_active %}Yes{% else %}No{% endif %}</td><td>{{ person.last_login|date:"d M Y H:i"|default:"Never" }}</td><td><a class="text-link" href="{% url 'user-edit' person.pk %}">Edit</a></td></tr>
+{% empty %}<tr><td colspan="6" class="empty-state">No users found.</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

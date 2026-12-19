@@ -2,6 +2,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.utils import timezone
@@ -25,6 +26,7 @@ class BillingServiceTests(TestCase):
     def setUp(self):
         StoreSettings.get_solo()
         self.user = get_user_model().objects.create_user("cashier", password="test-password")
+        self.user.groups.add(Group.objects.get(name="Pharmacist"))
         self.medicine = self.make_medicine()
         self.batch = self.make_batch(self.medicine, "BASE", date.today() + timedelta(days=300), 100)
 

@@ -39,6 +39,8 @@ kbd { display: inline-block; padding: 1px 5px; border: 1px solid rgb(255 255 255
 .nav-dropdown a { padding: 8px 10px; border-radius: 6px; color: var(--ink); }
 .nav-dropdown a:hover { background: var(--green-50); color: var(--green-800); }
 .user-box { display: flex; align-items: center; gap: 12px; color: #d2e5dc; font-size: 12px; white-space: nowrap; }
+.user-box > span { display: grid; line-height: 1.2; }
+.user-box small { color: #9edfc4; font-size: 10px; }
 .user-box a { color: #9edfc4; }
 .nav-toggle { display: none; margin-left: auto; border: 0; background: transparent; color: white; font-size: 22px; }
 .page-shell { width: min(1440px, 94vw); min-height: calc(100vh - 68px); margin: 0 auto; padding: 32px 0 56px; }
@@ -98,6 +100,8 @@ tbody tr:hover { background: #fbfdfb; }
 .quick-links small { color: var(--muted); }
 .filter-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; }
 .filter-bar .form-control { min-width: 180px; }
+.pagination { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 16px 0; color: var(--muted); }
+td details pre { max-width: 360px; margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .filter-bar label { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }
 .upload-form { display: grid; gap: 9px; }
 .upload-row { display: flex; align-items: center; gap: 10px; }

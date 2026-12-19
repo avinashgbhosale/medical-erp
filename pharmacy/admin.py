@@ -1,6 +1,7 @@
 from django.contrib import admin
 
 from pharmacy.models import (
+    AuditLog,
     Batch,
     Customer,
     Medicine,
@@ -12,6 +13,37 @@ from pharmacy.models import (
     StoreSettings,
     Supplier,
 )
+
+
+@admin.register(AuditLog)
+class AuditLogAdmin(admin.ModelAdmin):
+    list_display = (
+        "timestamp",
+        "username",
+        "action",
+        "summary",
+        "object_type",
+        "object_id",
+        "ip_address",
+    )
+    list_filter = ("action", "timestamp")
+    search_fields = ("username", "summary", "object_type", "object_id")
+    readonly_fields = [field.name for field in AuditLog._meta.fields]
+
+    def has_module_permission(self, request):
+        return request.user.is_staff
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.is_staff
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(Medicine)
