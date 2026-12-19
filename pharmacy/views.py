@@ -1,8 +1,8 @@
 import csv
 import json
 import os
-import sqlite3
 import tempfile
+import uuid
 from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -40,6 +40,20 @@ from pharmacy.models import (
 )
 from pharmacy.services.amount_words import amount_in_words
 from pharmacy.services.billing import cancel_invoice, create_sales_invoice
+from pharmacy.services.data_transfer import (
+    SECTIONS as BACKUP_SECTIONS,
+    export_all,
+    restore_all,
+    sqlite_backup_to,
+    validate_backup,
+)
+from pharmacy.services.master_import import (
+    MASTER_FIELDS,
+    apply_master_import,
+    export_master,
+    parse_master_file,
+    preview_master_import,
+)
 from pharmacy.services.purchase import create_purchase_bill
 
 
@@ -392,25 +406,60 @@ def settings_page(request):
     return render(request, "pharmacy/form_page.html", {"form": form, "title": "Store settings", "back_url": "dashboard"})
 
 
-@login_required
-def backup_download(request):
+BACKUP_LABELS = {
+    "store_settings": "Store settings",
+    "medicines": "Medicines",
+    "suppliers": "Suppliers",
+    "customers": "Customers",
+    "batches": "Batches",
+    "purchase_bills": "Purchase bills",
+    "purchase_items": "Purchase items",
+    "sales_invoices": "Sales invoices",
+    "sales_items": "Sales items",
+    "prescription_logs": "Prescription logs",
+}
+
+
+def _staff_required(request):
     if not request.user.is_staff:
         return HttpResponse("Staff access required.", status=403)
-    database_path = Path(settings.DATABASES["default"]["NAME"])
+
+
+def _backup_context(**values):
+    context = {
+        "sections": [
+            {
+                "name": section,
+                "label": BACKUP_LABELS[section],
+                "current_count": model.objects.count(),
+            }
+            for section, model in BACKUP_SECTIONS.items()
+        ]
+    }
+    context.update(values)
+    return context
+
+
+@login_required
+def backup_page(request):
+    denied = _staff_required(request)
+    if denied:
+        return denied
+    return render(request, "pharmacy/backup.html", _backup_context())
+
+
+@login_required
+def backup_download(request):
+    denied = _staff_required(request)
+    if denied:
+        return denied
     descriptor, backup_path = tempfile.mkstemp(suffix=".sqlite3")
     os.close(descriptor)
-    source = sqlite3.connect(database_path)
     try:
-        backup = sqlite3.connect(backup_path)
-        try:
-            source.backup(backup)
-        finally:
-            backup.close()
+        sqlite_backup_to(backup_path)
     except Exception:
         os.unlink(backup_path)
         raise
-    finally:
-        source.close()
     response = FileResponse(
         open(backup_path, "rb"),
         as_attachment=True,
@@ -419,6 +468,250 @@ def backup_download(request):
     )
     response._resource_closers.append(lambda: os.unlink(backup_path))
     return response
+
+
+@login_required
+def backup_export_json(request):
+    denied = _staff_required(request)
+    if denied:
+        return denied
+    response = HttpResponse(
+        json.dumps(export_all(), ensure_ascii=False, indent=2),
+        content_type="application/json; charset=utf-8",
+    )
+    response["Content-Disposition"] = (
+        f'attachment; filename="mederp-data-{timezone.localdate().isoformat()}.json"'
+    )
+    return response
+
+
+def _import_path(token, suffix):
+    return Path(settings.DATA_DIR) / "imports" / f"{token}.{suffix}"
+
+
+def _clear_pending_import(request, key):
+    token = request.session.pop(key, None)
+    filename_key = f"{key}_filename"
+    filename = request.session.pop(filename_key, None)
+    if token:
+        suffix = Path(filename or "upload.json").suffix.lstrip(".") or "json"
+        _import_path(token, suffix).unlink(missing_ok=True)
+
+
+def _render_backup(request, **values):
+    return render(
+        request,
+        "pharmacy/backup.html",
+        _backup_context(**values),
+    )
+
+
+@login_required
+@require_POST
+def backup_restore(request):
+    denied = _staff_required(request)
+    if denied:
+        return denied
+    if request.POST.get("step") == "check":
+        _clear_pending_import(request, "restore_token")
+        upload = request.FILES.get("backup_file")
+        if not upload:
+            return _render_backup(request, restore_errors=["Choose a JSON backup file."])
+        if upload.size > 20 * 1024 * 1024:
+            return _render_backup(request, restore_errors=["Backup files may not exceed 20 MB."])
+        try:
+            content = upload.read()
+            payload = json.loads(content.decode("utf-8"))
+        except UnicodeDecodeError:
+            return _render_backup(
+                request, restore_errors=["Backup file must be UTF-8 encoded JSON."]
+            )
+        except json.JSONDecodeError as error:
+            return _render_backup(
+                request, restore_errors=[f"Invalid JSON: {error.msg}."]
+            )
+        errors = validate_backup(payload)
+        if errors:
+            return _render_backup(request, restore_errors=errors)
+
+        token = uuid.uuid4().hex
+        import_dir = Path(settings.DATA_DIR) / "imports"
+        import_dir.mkdir(parents=True, exist_ok=True)
+        _import_path(token, "json").write_bytes(content)
+        request.session["restore_token"] = token
+        counts = {section: len(payload["data"][section]) for section in BACKUP_SECTIONS}
+        sections = [
+            {
+                "name": section,
+                "label": BACKUP_LABELS[section],
+                "file_count": counts[section],
+                "current_count": model.objects.count(),
+            }
+            for section, model in BACKUP_SECTIONS.items()
+        ]
+        return _render_backup(
+            request,
+            restore_sections=sections,
+            restore_token=token,
+        )
+
+    if request.POST.get("step") != "confirm":
+        return _render_backup(request, restore_errors=["Choose a valid restore step."])
+    if request.POST.get("confirm_restore") != "yes":
+        return _render_backup(
+            request,
+            restore_errors=["Confirm that all current data will be replaced before restoring."],
+        )
+    token = request.POST.get("token", "")
+    if not token or token != request.session.get("restore_token"):
+        return _render_backup(
+            request, restore_errors=["Restore check is missing or expired. Upload the file again."]
+        )
+    backup_path = _import_path(token, "json")
+    if not backup_path.is_file():
+        _clear_pending_import(request, "restore_token")
+        return _render_backup(
+            request, restore_errors=["Restore file is missing or expired. Upload it again."]
+        )
+    try:
+        payload = json.loads(backup_path.read_text(encoding="utf-8"))
+        errors = validate_backup(payload)
+        if errors:
+            _clear_pending_import(request, "restore_token")
+            return _render_backup(request, restore_errors=errors)
+        safety_path = restore_all(payload)
+    except (json.JSONDecodeError, UnicodeDecodeError) as error:
+        _clear_pending_import(request, "restore_token")
+        return _render_backup(request, restore_errors=[f"Restore file is invalid: {error}."])
+    except ValidationError as error:
+        _clear_pending_import(request, "restore_token")
+        return _render_backup(request, restore_errors=error.messages)
+    _clear_pending_import(request, "restore_token")
+    messages.success(request, f"Data restored. Safety copy: {safety_path.name}")
+    return redirect("backup")
+
+
+@login_required
+def master_export(request, kind):
+    if kind not in MASTER_FIELDS:
+        return HttpResponse("Unknown master-data type.", status=404)
+    output_format = request.GET.get("format", "csv").casefold()
+    document = export_master(kind)
+    if output_format == "json":
+        response = HttpResponse(
+            json.dumps(document, ensure_ascii=False, indent=2),
+            content_type="application/json; charset=utf-8",
+        )
+        response["Content-Disposition"] = f'attachment; filename="mederp-{kind}.json"'
+        return response
+    if output_format != "csv":
+        return HttpResponse("Choose csv or json format.", status=400)
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="mederp-{kind}.csv"'
+    response.write("\ufeff")
+    writer = csv.writer(response)
+    writer.writerow(MASTER_FIELDS[kind])
+    for record in document["records"]:
+        writer.writerow(
+            [
+                ("yes" if record[field] else "no")
+                if field == "is_active"
+                else record[field]
+                for field in MASTER_FIELDS[kind]
+            ]
+        )
+    return response
+
+
+def _master_import_response(request, kind, **values):
+    title = "Medicines" if kind == "medicines" else "Suppliers"
+    list_url = "medicines" if kind == "medicines" else "suppliers"
+    return render(
+        request,
+        "pharmacy/master_import.html",
+        {
+            "kind": kind,
+            "title": title,
+            "list_url": list_url,
+            **values,
+        },
+    )
+
+
+@login_required
+def master_import(request, kind):
+    if kind not in MASTER_FIELDS:
+        return HttpResponse("Unknown master-data type.", status=404)
+    session_key = f"master_import_{kind}"
+    if request.method == "GET":
+        return _master_import_response(request, kind)
+    if request.POST.get("step") == "check":
+        _clear_pending_import(request, session_key)
+        upload = request.FILES.get("import_file")
+        if not upload:
+            return _master_import_response(request, kind, errors=["Choose a CSV or JSON file."])
+        if upload.size > 5 * 1024 * 1024:
+            return _master_import_response(
+                request, kind, errors=["Import files may not exceed 5 MB."]
+            )
+        filename = Path(upload.name).name
+        content = upload.read()
+        try:
+            raw_rows, warnings = parse_master_file(kind, filename, content)
+            preview = preview_master_import(kind, raw_rows)
+        except ValidationError as error:
+            return _master_import_response(request, kind, errors=error.messages)
+        has_errors = bool(preview["counts"]["error"])
+        token = None
+        if not has_errors:
+            token = uuid.uuid4().hex
+            import_dir = Path(settings.DATA_DIR) / "imports"
+            import_dir.mkdir(parents=True, exist_ok=True)
+            suffix = Path(filename).suffix.lstrip(".") or "upload"
+            _import_path(token, suffix).write_bytes(content)
+            request.session[session_key] = token
+            request.session[f"{session_key}_filename"] = filename
+        return _master_import_response(
+            request,
+            kind,
+            preview=preview,
+            warnings=warnings,
+            token=token,
+            has_errors=has_errors,
+        )
+
+    if request.POST.get("step") != "confirm":
+        return _master_import_response(request, kind, errors=["Choose a valid import step."])
+    if request.POST.get("confirm_import") != "yes":
+        return _master_import_response(
+            request, kind, errors=["Confirm the import before applying changes."]
+        )
+    token = request.POST.get("token", "")
+    if not token or token != request.session.get(session_key):
+        return _master_import_response(
+            request, kind, errors=["Import preview is missing or expired. Upload the file again."]
+        )
+    filename = request.session.get(f"{session_key}_filename", "upload.csv")
+    suffix = Path(filename).suffix.lstrip(".") or "upload"
+    import_path = _import_path(token, suffix)
+    if not import_path.is_file():
+        _clear_pending_import(request, session_key)
+        return _master_import_response(
+            request, kind, errors=["Import file is missing or expired. Upload it again."]
+        )
+    try:
+        raw_rows, warnings = parse_master_file(kind, filename, import_path.read_bytes())
+        counts = apply_master_import(kind, raw_rows)
+    except ValidationError as error:
+        _clear_pending_import(request, session_key)
+        return _master_import_response(request, kind, errors=error.messages)
+    _clear_pending_import(request, session_key)
+    messages.success(
+        request,
+        f"Import complete: {counts['add']} added, {counts['update']} updated, "
+        f"{counts['unchanged']} unchanged.",
+    )
+    return redirect("medicines" if kind == "medicines" else "suppliers")
 
 
 def _date_range(request):

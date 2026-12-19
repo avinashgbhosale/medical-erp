@@ -1,0 +1,41 @@
+{% extends "pharmacy/base.html" %}
+{% block title %}Backup and restore{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">DATA SAFETY</p><h1>Backup and restore</h1><p class="muted">Download a database copy or move all pharmacy records as JSON.</p></div></div>
+
+{% if restore_errors %}
+<div class="alert alert-error"><strong>Restore check failed; no data was changed.</strong><ul>{% for error in restore_errors %}<li>{{ error }}</li>{% endfor %}</ul></div>
+{% endif %}
+
+<section class="panel">
+    <div class="panel-heading"><div><h2>Database file (SQLite)</h2><p class="muted">A consistent copy of the current database file.</p></div><a class="button button-secondary" href="{% url 'backup-sqlite' %}">Download SQLite backup</a></div>
+</section>
+
+<section class="panel">
+    <div class="panel-heading"><div><h2>Export all data (JSON)</h2><p class="muted">Includes store, medicine, supplier, stock, purchase, sales and prescription records; excludes user accounts.</p></div><a class="button button-secondary" href="{% url 'backup-export-json' %}">Export JSON</a></div>
+</section>
+
+<section class="panel">
+    <div class="panel-heading"><div><h2>Restore from JSON</h2><p class="muted">Upload a complete MedERP JSON export. The current data is not changed during the check.</p></div></div>
+    <form method="post" enctype="multipart/form-data" action="{% url 'backup-restore' %}" class="upload-form">
+        {% csrf_token %}
+        <input type="hidden" name="step" value="check">
+        <label for="backup-file">Step 1 · Check file</label>
+        <div class="upload-row"><input class="form-control" type="file" name="backup_file" id="backup-file" accept=".json,application/json" required><button class="button button-primary">Check file</button></div>
+        <small class="hint">Maximum file size: 20 MB. The JSON format and all cross-references are validated before a restore can be confirmed.</small>
+    </form>
+</section>
+
+{% if restore_sections %}
+<section class="panel">
+    <div class="alert alert-error"><strong>All current data will be replaced.</strong> A safety copy of the current SQLite database is created before restoring.</div>
+    <h2>File summary</h2>
+    <div class="table-scroll"><table><thead><tr><th>Section</th><th class="numeric">Records in file</th><th class="numeric">Current records</th></tr></thead><tbody>{% for section in restore_sections %}<tr><td>{{ section.label }}</td><td class="numeric">{{ section.file_count }}</td><td class="numeric">{{ section.current_count }}</td></tr>{% endfor %}</tbody></table></div>
+    <form method="post" action="{% url 'backup-restore' %}" class="confirm-form">
+        {% csrf_token %}<input type="hidden" name="step" value="confirm"><input type="hidden" name="token" value="{{ restore_token }}">
+        <label class="checkbox-label"><input type="checkbox" name="confirm_restore" value="yes" required> I understand that all current data will be replaced.</label>
+        <button class="button button-danger" type="submit">Confirm and restore</button>
+    </form>
+</section>
+{% endif %}
+{% endblock %}

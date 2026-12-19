@@ -102,6 +102,7 @@ class PharmacyViewTests(TestCase):
             "/customers/new",
             f"/customers/{self.customer.pk}/edit",
             "/settings/",
+            "/backup/",
             "/reports/sales/",
             "/reports/purchases/",
             "/reports/gstr1/",
@@ -165,7 +166,7 @@ class BackupViewTests(TransactionTestCase):
         self.client.force_login(self.user)
 
     def test_staff_can_download_a_consistent_database_backup(self):
-        response = self.client.get("/backup/")
+        response = self.client.get("/backup/sqlite")
         self.assertEqual(response.status_code, 200)
         self.assertIn("sqlite3", response["Content-Type"])
         response.close()
