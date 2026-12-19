@@ -1,0 +1,7 @@
+{% extends "pharmacy/base.html" %}
+{% block title %}Suppliers{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">PURCHASING</p><h1>Suppliers</h1></div><a class="button button-primary" href="{% url 'supplier-new' %}">＋ Add supplier</a></div>
+<form method="get" class="filter-bar"><input class="form-control" name="q" value="{{ query }}" placeholder="Search name, GSTIN or phone"><button class="button button-secondary">Search</button></form>
+<section class="panel"><div class="table-scroll"><table><thead><tr><th>Name</th><th>GSTIN</th><th>Phone</th><th>State</th><th>Drug licence</th><th></th></tr></thead><tbody>{% for supplier in suppliers %}<tr><td>{{ supplier.name }}</td><td>{{ supplier.gstin|default:"—" }}</td><td>{{ supplier.phone|default:"—" }}</td><td>{{ supplier.get_state_display }}</td><td>{{ supplier.drug_license_no|default:"—" }}</td><td><a class="text-link" href="{% url 'supplier-edit' supplier.pk %}">Edit</a></td></tr>{% empty %}<tr><td colspan="6" class="empty-state">No suppliers yet.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

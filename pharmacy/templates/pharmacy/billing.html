@@ -1,0 +1,54 @@
+{% extends "pharmacy/base.html" %}
+{% load static %}
+{% block title %}New bill{% endblock %}
+{% block content %}
+<div class="page-heading compact-heading"><div><p class="eyebrow">BILLING COUNTER · F2 SEARCH · F9 SAVE</p><h1>New GST tax invoice</h1></div><a class="button button-quiet" href="{% url 'invoices' %}">Invoice history</a></div>
+{% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+<form method="post" id="billing-form" data-store-state="{{ store.state }}" data-initial-cart="{{ cart_json|default:''|escape }}">
+    {% csrf_token %}
+    <input type="hidden" name="cart_json" id="cart-json">
+    <div class="billing-layout">
+        <section class="panel billing-main">
+            <div class="search-wrap">
+                <label for="medicine-search">Find medicine by brand, salt or barcode</label>
+                <input id="medicine-search" class="form-control search-input" placeholder="Search medicines…" autocomplete="off" autofocus>
+                <div id="search-results" class="search-results" role="listbox"></div>
+                <div class="hint">Use ↑ ↓ and Enter to add the highlighted medicine.</div>
+            </div>
+            <div class="table-scroll cart-scroll">
+                <table class="cart-table"><thead><tr><th>Medicine / batch</th><th>Unit</th><th>Qty</th><th>Disc %</th><th class="numeric">Amount</th><th></th></tr></thead>
+                <tbody id="cart-rows"><tr class="empty-cart"><td colspan="6">Search and add a medicine to begin.</td></tr></tbody></table>
+            </div>
+            <div class="customer-grid">
+                <div><label for="customer-id">Customer</label><select id="customer-id" class="form-control"><option value="">Walk-in customer</option>{% for customer in customers %}<option value="{{ customer.pk }}" data-name="{{ customer.name }}" data-phone="{{ customer.phone }}" data-state="{{ customer.state }}">{{ customer.name }}{% if customer.gstin %} · {{ customer.gstin }}{% endif %}</option>{% endfor %}</select></div>
+                <div><label for="customer-name">Customer name</label><input id="customer-name" class="form-control" value="Walk-in Customer"></div>
+                <div><label for="customer-phone">Phone</label><input id="customer-phone" class="form-control" inputmode="tel"></div>
+            </div>
+            <div id="prescription-panel" class="prescription-panel">
+                <div class="prescription-label"><strong>Prescription details</strong><span>Required for Schedule H / H1 / X</span></div>
+                <div class="customer-grid">
+                    <div><label for="patient-name">Patient name</label><input id="patient-name" class="form-control"></div>
+                    <div><label for="patient-phone">Patient phone</label><input id="patient-phone" class="form-control" inputmode="tel"></div>
+                    <div><label for="doctor-name">Prescribing doctor</label><input id="doctor-name" class="form-control"></div>
+                    <div><label for="doctor-reg">Doctor registration no.</label><input id="doctor-reg" class="form-control"></div>
+                </div>
+            </div>
+        </section>
+        <aside class="panel totals-panel">
+            <h2>Bill summary</h2>
+            <div class="summary-line"><span>Taxable value</span><strong id="total-taxable">₹0.00</strong></div>
+            <div class="summary-line"><span>CGST</span><strong id="total-cgst">₹0.00</strong></div>
+            <div class="summary-line"><span>SGST</span><strong id="total-sgst">₹0.00</strong></div>
+            <div class="summary-line"><span>IGST</span><strong id="total-igst">₹0.00</strong></div>
+            <div class="summary-line"><span>Round off</span><strong id="total-round">₹0.00</strong></div>
+            <div class="grand-total"><span>Grand total</span><strong id="total-grand">₹0.00</strong></div>
+            <label for="payment-mode">Payment mode</label>
+            <select id="payment-mode" class="form-control"><option>Cash</option><option>UPI</option><option>Card</option><option>Credit</option></select>
+            <button class="button button-primary button-wide save-invoice" type="submit">Save &amp; print <kbd>F9</kbd></button>
+            <a class="button button-quiet button-wide" href="{% url 'dashboard' %}">Discard bill</a>
+            <p class="hint">MRP already includes GST. Batch is allocated FEFO unless you choose another batch.</p>
+        </aside>
+    </div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{% static 'pharmacy/js/billing.js' %}" defer></script>{% endblock %}

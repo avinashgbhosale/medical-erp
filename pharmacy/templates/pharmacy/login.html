@@ -1,0 +1,15 @@
+{% extends "pharmacy/base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<section class="login-card">
+    <div class="login-brand"><span class="brand-mark">+</span><span>Med<span class="brand-light">ERP</span></span></div>
+    <p class="muted">Sign in to your pharmacy workspace</p>
+    {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+    <form method="post">
+        {% csrf_token %}
+        <label for="{{ form.username.id_for_label }}">Username</label>{{ form.username }}
+        <label for="{{ form.password.id_for_label }}">Password</label>{{ form.password }}
+        <button class="button button-primary button-wide" type="submit">Sign in</button>
+    </form>
+</section>
+{% endblock %}

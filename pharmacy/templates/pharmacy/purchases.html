@@ -1,0 +1,8 @@
+{% extends "pharmacy/base.html" %}
+{% block title %}Purchases{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">INVENTORY IN</p><h1>Purchase bills</h1></div><a class="button button-primary" href="{% url 'purchase-new' %}">＋ New purchase</a></div>
+<section class="panel"><div class="table-scroll"><table><thead><tr><th>Supplier bill</th><th>Date</th><th>Supplier</th><th>Place of supply</th><th class="numeric">Taxable</th><th class="numeric">GST</th><th class="numeric">Total</th></tr></thead><tbody>
+{% for bill in bills %}<tr><td>{{ bill.bill_no }}</td><td>{{ bill.bill_date|date:"d M Y" }}</td><td>{{ bill.supplier.name }}</td><td>{% if bill.is_interstate %}Inter-state{% else %}Intra-state{% endif %}</td><td class="numeric">₹{{ bill.taxable|floatformat:2 }}</td><td class="numeric">₹{{ bill.cgst|add:bill.sgst|add:bill.igst|floatformat:2 }}</td><td class="numeric">₹{{ bill.grand_total|floatformat:2 }}</td></tr>
+{% empty %}<tr><td colspan="7" class="empty-state">No purchase bills yet.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

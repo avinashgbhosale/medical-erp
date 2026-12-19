@@ -1,0 +1,9 @@
+{% extends "pharmacy/base.html" %}
+{% block title %}Medicines{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">CATALOGUE</p><h1>Medicines</h1></div><a class="button button-primary" href="{% url 'medicine-new' %}">＋ Add medicine</a></div>
+<form method="get" class="filter-bar"><input class="form-control" name="q" value="{{ query }}" placeholder="Search brand, salt or barcode"><button class="button button-secondary">Search</button></form>
+<section class="panel"><div class="table-scroll"><table><thead><tr><th>Medicine</th><th>Salt / composition</th><th>Schedule</th><th>GST</th><th>MRP / strip</th><th>Stock</th><th>Rack</th><th></th></tr></thead><tbody>
+{% for medicine in medicines %}<tr><td><strong>{{ medicine.name }}</strong><small class="line-salt">{{ medicine.manufacturer }}</small></td><td>{{ medicine.salt_composition }}</td><td><span class="schedule-badge schedule-{{ medicine.schedule|lower }}">{{ medicine.schedule }}</span></td><td>{{ medicine.gst_rate }}%</td><td>₹{{ medicine.mrp|floatformat:2 }}</td><td>{{ medicine.stock_strips }} strips + {{ medicine.loose_units }}</td><td>{{ medicine.rack_location }}</td><td><a class="text-link" href="{% url 'medicine-edit' medicine.pk %}">Edit</a></td></tr>
+{% empty %}<tr><td colspan="8" class="empty-state">No medicines found.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

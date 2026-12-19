@@ -1,0 +1,10 @@
+{% extends "pharmacy/base.html" %}
+{% block title %}Invoices{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">SALES</p><h1>Invoices</h1></div><a class="button button-primary" href="{% url 'billing-new' %}">＋ New bill</a></div>
+<form class="filter-bar" method="get"><input class="form-control" name="q" value="{{ request.GET.q }}" placeholder="Invoice, customer or patient"><label>From <input class="form-control" type="date" name="from" value="{{ start|date:'Y-m-d' }}"></label><label>To <input class="form-control" type="date" name="to" value="{{ end|date:'Y-m-d' }}"></label><button class="button button-secondary">Filter</button></form>
+<section class="panel"><div class="table-scroll"><table><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Patient</th><th>Payment</th><th class="numeric">Total</th><th>Status</th><th></th></tr></thead><tbody>
+{% for invoice in invoices %}<tr><td><a class="text-link" href="{% url 'invoice-print' invoice.pk %}">{{ invoice.invoice_no }}</a></td><td>{{ invoice.date|date:"d M Y" }}</td><td>{{ invoice.customer_name }}</td><td>{{ invoice.patient_name|default:"—" }}</td><td>{{ invoice.payment_mode }}</td><td class="numeric">₹{{ invoice.grand_total|floatformat:2 }}</td><td><span class="status status-{{ invoice.status|lower }}">{{ invoice.status }}</span></td><td>{% if invoice.status == "Final" %}<form method="post" class="confirm-cancel" action="{% url 'invoice-cancel' invoice.pk %}">{% csrf_token %}<button class="button-link danger-text">Cancel</button></form>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="8" class="empty-state">No invoices match this filter.</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

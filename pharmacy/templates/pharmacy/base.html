@@ -1,0 +1,54 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Medical Store ERP{% endblock %} · MedERP</title>
+    <link rel="stylesheet" href="{% static 'pharmacy/css/app.css' %}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+{% if user.is_authenticated %}
+<header class="topbar no-print">
+    <a class="brand" href="{% url 'dashboard' %}"><span class="brand-mark">+</span><span>Med<span class="brand-light">ERP</span></span></a>
+    <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Toggle navigation">☰</button>
+    <nav class="main-nav" id="main-nav">
+        <a href="{% url 'dashboard' %}">Dashboard</a>
+        <a href="{% url 'billing-new' %}">New Bill <kbd>F2</kbd></a>
+        <a href="{% url 'invoices' %}">Invoices</a>
+        <a href="{% url 'purchases' %}">Purchases</a>
+        <a href="{% url 'medicines' %}">Medicines</a>
+        <a href="{% url 'suppliers' %}">Suppliers</a>
+        <a href="{% url 'customers' %}">Customers</a>
+        <div class="nav-menu">
+            <button type="button">Reports ▾</button>
+            <div class="nav-dropdown">
+                <a href="{% url 'report' 'sales' %}">Sales register</a>
+                <a href="{% url 'report' 'purchases' %}">Purchase register</a>
+                <a href="{% url 'report' 'gstr1' %}">GSTR-1</a>
+                <a href="{% url 'report' 'gstr3b' %}">GSTR-3B</a>
+                <a href="{% url 'report' 'stock' %}">Stock</a>
+                <a href="{% url 'report' 'expiry' %}">Expiry</a>
+                <a href="{% url 'report' 'low-stock' %}">Low stock</a>
+                <a href="{% url 'report' 'schedule-h' %}">Schedule H register</a>
+            </div>
+        </div>
+        <a href="{% url 'settings' %}">Settings</a>
+        {% if user.is_staff %}<a href="{% url 'backup' %}">Backup</a>{% endif %}
+    </nav>
+    <div class="user-box"><span>{{ user.username }}</span><a href="{% url 'logout' %}">Sign out</a></div>
+</header>
+{% endif %}
+<main class="{% if user.is_authenticated %}page-shell{% else %}auth-shell{% endif %}">
+    {% if messages %}
+    <div class="messages no-print">
+        {% for message in messages %}<div class="alert alert-{{ message.tags }}">{{ message }}</div>{% endfor %}
+    </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+</main>
+<script src="{% static 'pharmacy/js/app.js' %}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

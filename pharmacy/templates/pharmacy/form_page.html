@@ -1,0 +1,15 @@
+{% extends "pharmacy/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">SETUP</p><h1>{{ title }}</h1></div><a class="button button-quiet" href="{% url back_url %}">Back</a></div>
+<section class="panel form-panel">
+    {% if form.errors %}<div class="alert alert-error">{{ form.errors }}</div>{% endif %}
+    <form method="post">{% csrf_token %}
+        {% for field in form %}<div class="form-field{% if field.field.widget.input_type == 'checkbox' %} checkbox-field{% endif %}">
+            {% if field.field.widget.input_type == 'checkbox' %}{{ field }}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{% else %}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% endif %}
+            {% if field.help_text %}<small class="hint">{{ field.help_text }}</small>{% endif %}
+        </div>{% endfor %}
+        <div class="button-row"><button class="button button-primary" type="submit">Save {{ title|lower }}</button><a class="button button-quiet" href="{% url back_url %}">Cancel</a></div>
+    </form>
+</section>
+{% endblock %}
