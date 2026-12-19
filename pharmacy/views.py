@@ -102,7 +102,7 @@ def dashboard(request):
 
 @login_required
 def billing_new(request):
-    customers = Customer.objects.all()
+    customers = Customer.objects.exclude(name__iexact="Walk-in Customer")
     if request.method == "POST":
         try:
             data = json.loads(request.POST.get("cart_json") or "{}")
