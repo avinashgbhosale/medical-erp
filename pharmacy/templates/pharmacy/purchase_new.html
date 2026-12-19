@@ -7,7 +7,7 @@
 <form method="post" id="purchase-form">
     {% csrf_token %}<input type="hidden" name="purchase_json" id="purchase-json">
     <section class="panel"><div class="customer-grid"><div><label>Supplier</label><select class="form-control" id="purchase-supplier" required><option value="">Choose supplier…</option>{% for supplier in suppliers %}<option value="{{ supplier.pk }}">{{ supplier.name }} · {{ supplier.state }}</option>{% endfor %}</select></div><div><label>Supplier invoice no.</label><input class="form-control" id="bill-no" required></div><div><label>Bill date</label><input class="form-control" id="bill-date" type="date" value="{% now 'Y-m-d' %}"></div></div></section>
-    <section class="panel"><div class="panel-heading"><h2>Medicines and batches</h2><button type="button" class="button button-secondary" id="add-purchase-row">＋ Add medicine</button></div>
+    <section class="panel"><div class="panel-heading"><h2>Medicines and batches</h2><button type="button" class="button button-secondary" id="add-purchase-row">+ Add medicine</button></div>
         <div class="table-scroll"><table class="purchase-table"><thead><tr><th>Medicine</th><th>Batch no.</th><th>Expiry MM/YYYY</th><th>Qty strips</th><th>Free</th><th>Purchase rate</th><th>MRP</th><th>GST %</th><th>Disc %</th><th></th></tr></thead><tbody id="purchase-rows"></tbody></table></div>
         <datalist id="medicine-options">{% for medicine in medicines %}<option value="{{ medicine.name }}" data-id="{{ medicine.pk }}"></option>{% endfor %}</datalist>
         <div class="purchase-summary"><span>Estimated GST-inclusive bill total</span><strong id="purchase-total">₹0.00</strong></div>

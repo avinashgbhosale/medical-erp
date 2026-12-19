@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-heading">
     <div><p class="eyebrow">{{ today|date:"l, d F Y" }}</p><h1>Good day, {{ user.first_name|default:user.username }}</h1><p class="muted">{{ store.name }}</p></div>
-    <a class="button button-primary" href="{% url 'billing-new' %}">＋ New Bill <kbd>F2</kbd></a>
+    <a class="button button-primary" href="{% url 'billing-new' %}">+ New Bill <kbd>F2</kbd></a>
 </div>
 <section class="stat-grid">
     <article class="stat-card"><span class="stat-label">Today's sales</span><strong>₹{{ today_sales|floatformat:2 }}</strong><span class="stat-foot">{{ today_count }} invoices</span></article>
@@ -18,7 +18,7 @@
     {% empty %}<tr><td colspan="6" class="empty-state">No sales yet. Start with a new bill.</td></tr>{% endfor %}</tbody></table></div>
 </section>
 <section class="quick-links">
-    <a href="{% url 'purchase-new' %}"><span>＋</span><strong>Record purchase</strong><small>Add stock from a supplier bill</small></a>
+    <a href="{% url 'purchase-new' %}"><span>+</span><strong>Record purchase</strong><small>Add stock from a supplier bill</small></a>
     <a href="{% url 'medicines' %}"><span>▦</span><strong>Medicine master</strong><small>Review products and reorder levels</small></a>
     <a href="{% url 'report' 'schedule-h' %}"><span>Rx</span><strong>Prescription register</strong><small>Schedule H, H1 and X records</small></a>
 </section>
